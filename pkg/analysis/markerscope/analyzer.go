@@ -241,12 +241,7 @@ func (a *analyzer) reportShouldBeOnTypeDefinition(pass *analysis.Pass, field *as
 	var fixes []analysis.SuggestedFix
 
 	if a.policy == MarkerScopePolicySuggestFix {
-		ident := utils.ExtractIdent(field.Type)
-		if ident != nil {
-			if fieldTypeSpec, ok := utils.LookupTypeSpec(pass, ident); ok {
-				fixes = a.buildMoveToTypeDefinitionFix(pass, fieldTypeSpec, marker)
-			}
-		}
+		fixes = a.buildFieldToTypeFix(pass, field, marker)
 	}
 
 	pass.Report(analysis.Diagnostic{
