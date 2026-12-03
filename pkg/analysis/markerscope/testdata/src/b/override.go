@@ -17,7 +17,7 @@ package b
 
 // ============================================================================
 // Override marker tests
-// These test that customMarkers configuration works correctly for overriding built-in markers.
+// These test that markers configuration works correctly for overriding built-in markers.
 //
 // The TestAnalyzerWithCustomAndOverrideMarkers configures:
 // - optional: [Field, Type] (overrides default FieldScope)

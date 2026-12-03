@@ -56,7 +56,7 @@ func validateConfig(cfg *MarkerScopeConfig, fldPath *field.Path) field.ErrorList
 	fieldErrors = append(fieldErrors, validatePolicy(cfg.Policy, fldPath)...)
 
 	// Validate custom marker rules (includes both overrides and new markers)
-	fieldErrors = append(fieldErrors, validateCustomMarkers(cfg.CustomMarkers, fldPath)...)
+	fieldErrors = append(fieldErrors, validateMarkers(cfg.Markers, fldPath)...)
 
 	return fieldErrors
 }
@@ -73,11 +73,11 @@ func validatePolicy(policy MarkerScopePolicy, fldPath *field.Path) field.ErrorLi
 	}
 }
 
-func validateCustomMarkers(rules []MarkerScopeRule, fldPath *field.Path) field.ErrorList {
+func validateMarkers(rules []MarkerScopeRule, fldPath *field.Path) field.ErrorList {
 	fieldErrors := field.ErrorList{}
 
 	for i, rule := range rules {
-		markerRulePath := fldPath.Child("customMarkers").Index(i)
+		markerRulePath := fldPath.Child("markers").Index(i)
 
 		// Validate that identifier is not empty
 		if rule.Identifier == "" {
@@ -112,7 +112,7 @@ func validateMarkerRule(rule MarkerScopeRule, fldPath *field.Path) field.ErrorLi
 	}
 
 	// Validate named type constraint if present
-	fieldErrors = append(fieldErrors, validateNamedTypeConstraint(rule.NamedTypeConstraint, rule.Scopes, fldPath.Child("namedTypeConstraint"))...)
+	fieldErrors = append(fieldErrors, validateNamedTypePreference(rule.NamedTypePreference, rule.Scopes, fldPath.Child("namedTypePreference"))...)
 
 	// Validate type constraint if present
 	if rule.TypeConstraint != nil {
@@ -154,12 +154,12 @@ func isValidSchemaType(st SchemaType) bool {
 	}
 }
 
-// validateNamedTypeConstraint validates the named type constraint and returns field errors if invalid.
-func validateNamedTypeConstraint(ntc NamedTypeConstraint, scopes []ScopeConstraint, fldPath *field.Path) field.ErrorList {
+// validateNamedTypePreference validates the named type constraint and returns field errors if invalid.
+func validateNamedTypePreference(ntc NamedTypePreference, scopes []ScopeConstraint, fldPath *field.Path) field.ErrorList {
 	switch ntc {
-	case "", NamedTypeConstraintAllowTypeOrField:
+	case "", NamedTypePreferenceAllowTypeOrField:
 		return nil
-	case NamedTypeConstraintOnTypeOnly:
+	case NamedTypePreferenceOnTypeOnly:
 		// OnTypeOnly requires TypeScope to be allowed, otherwise the constraint is invalid
 		if !slices.Contains(scopes, TypeScope) {
 			return field.ErrorList{field.Invalid(fldPath, ntc, "OnTypeOnly requires TypeScope to be allowed")}
@@ -167,6 +167,6 @@ func validateNamedTypeConstraint(ntc NamedTypeConstraint, scopes []ScopeConstrai
 
 		return nil
 	default:
-		return field.ErrorList{field.Invalid(fldPath, ntc, fmt.Sprintf("invalid named type constraint: %q (must be one of: %q, %q)", ntc, NamedTypeConstraintAllowTypeOrField, NamedTypeConstraintOnTypeOnly))}
+		return field.ErrorList{field.Invalid(fldPath, ntc, fmt.Sprintf("invalid named type preference: %q (must be one of: %q, %q)", ntc, NamedTypePreferenceAllowTypeOrField, NamedTypePreferenceOnTypeOnly))}
 	}
 }

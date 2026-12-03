@@ -73,7 +73,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With valid marker rules", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -85,31 +85,31 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With marker rule having empty scope", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:marker",
 							Scopes:     []markerscope.ScopeConstraint{},
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].scopes: Required value: scope is required`,
+				expectedErr: `markerscope.markers[0].scopes: Required value: scope is required`,
 			}),
 
 			Entry("With marker rule having invalid scope value", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:marker",
 							Scopes:     []markerscope.ScopeConstraint{"invalid"},
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].scopes[0]: Invalid value: "invalid": invalid scope: "invalid" (must be one of: Field, Type)`,
+				expectedErr: `markerscope.markers[0].scopes[0]: Invalid value: "invalid": invalid scope: "invalid" (must be one of: Field, Type)`,
 			}),
 
 			Entry("With marker rule having invalid schema type", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -119,12 +119,12 @@ var _ = Describe("markerscope initializer", func() {
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].typeConstraint.allowedSchemaTypes[0]: Invalid value: "invalid-type": invalid schema type: "invalid-type"`,
+				expectedErr: `markerscope.markers[0].typeConstraint.allowedSchemaTypes[0]: Invalid value: "invalid-type": invalid schema type: "invalid-type"`,
 			}),
 
 			Entry("With valid type constraint with string type", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:string-marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -139,7 +139,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With valid type constraint with integer type", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:integer-marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -154,7 +154,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With valid type constraint with multiple types", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:numeric-string-marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -172,7 +172,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With valid type constraint with element constraint", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:string-array",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -190,7 +190,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With invalid element constraint", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:invalid-array",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -203,12 +203,12 @@ var _ = Describe("markerscope initializer", func() {
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].typeConstraint.elementConstraint.allowedSchemaTypes[0]: Invalid value: "invalid-type": invalid schema type: "invalid-type"`,
+				expectedErr: `markerscope.markers[0].typeConstraint.elementConstraint.allowedSchemaTypes[0]: Invalid value: "invalid-type": invalid schema type: "invalid-type"`,
 			}),
 
 			Entry("With both Field and Type scopes", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "custom:flexible-marker",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
@@ -220,7 +220,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With custom marker overriding built-in marker", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "optional",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope}, // Override default [FieldScope]
@@ -232,7 +232,7 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With both override and custom markers", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier: "optional",
 							Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
@@ -248,11 +248,11 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With OnTypeOnly and TypeScope allowed", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier:          "custom:marker",
 							Scopes:              []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
-							NamedTypeConstraint: markerscope.NamedTypeConstraintOnTypeOnly,
+							NamedTypePreference: markerscope.NamedTypePreferenceOnTypeOnly,
 						},
 					},
 				},
@@ -261,28 +261,28 @@ var _ = Describe("markerscope initializer", func() {
 
 			Entry("With OnTypeOnly but only FieldScope allowed (invalid)", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier:          "custom:marker",
 							Scopes:              []markerscope.ScopeConstraint{markerscope.FieldScope},
-							NamedTypeConstraint: markerscope.NamedTypeConstraintOnTypeOnly,
+							NamedTypePreference: markerscope.NamedTypePreferenceOnTypeOnly,
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].namedTypeConstraint: Invalid value: "OnTypeOnly": OnTypeOnly requires TypeScope to be allowed`,
+				expectedErr: `markerscope.markers[0].namedTypePreference: Invalid value: "OnTypeOnly": OnTypeOnly requires TypeScope to be allowed`,
 			}),
 
-			Entry("With invalid named type constraint value", testCase{
+			Entry("With invalid named type preference value", testCase{
 				config: markerscope.MarkerScopeConfig{
-					CustomMarkers: []markerscope.MarkerScopeRule{
+					Markers: []markerscope.MarkerScopeRule{
 						{
 							Identifier:          "custom:marker",
 							Scopes:              []markerscope.ScopeConstraint{markerscope.FieldScope},
-							NamedTypeConstraint: "InvalidValue",
+							NamedTypePreference: "InvalidValue",
 						},
 					},
 				},
-				expectedErr: `markerscope.customMarkers[0].namedTypeConstraint: Invalid value: "InvalidValue": invalid named type constraint: "InvalidValue" (must be one of: "AllowTypeOrField", "OnTypeOnly")`,
+				expectedErr: `markerscope.markers[0].namedTypePreference: Invalid value: "InvalidValue": invalid named type preference: "InvalidValue" (must be one of: "AllowTypeOrField", "OnTypeOnly")`,
 			}),
 		)
 	})
@@ -297,7 +297,7 @@ var _ = Describe("markerscope initializer", func() {
 		It("should initialize analyzer with custom markers", func() {
 			cfg := &markerscope.MarkerScopeConfig{
 				Policy: markerscope.MarkerScopePolicyWarn,
-				CustomMarkers: []markerscope.MarkerScopeRule{
+				Markers: []markerscope.MarkerScopeRule{
 					{
 						Identifier: "custom:marker",
 						Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope},
@@ -312,7 +312,7 @@ var _ = Describe("markerscope initializer", func() {
 		It("should initialize analyzer with custom markers overriding built-in", func() {
 			cfg := &markerscope.MarkerScopeConfig{
 				Policy: markerscope.MarkerScopePolicyWarn,
-				CustomMarkers: []markerscope.MarkerScopeRule{
+				Markers: []markerscope.MarkerScopeRule{
 					{
 						Identifier: "optional",
 						Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope}, // Override default [FieldScope]
@@ -327,7 +327,7 @@ var _ = Describe("markerscope initializer", func() {
 		It("should initialize analyzer with both override and custom markers", func() {
 			cfg := &markerscope.MarkerScopeConfig{
 				Policy: markerscope.MarkerScopePolicySuggestFix,
-				CustomMarkers: []markerscope.MarkerScopeRule{
+				Markers: []markerscope.MarkerScopeRule{
 					{
 						Identifier: "optional",
 						Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},

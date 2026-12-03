@@ -26,7 +26,7 @@ func TestAnalyzerWithDefaultConfig(t *testing.T) {
 	testdata := analysistest.TestData()
 	// Test with nil config - should use all defaults:
 	// - Policy: SuggestFix
-	// - CustomMarkers: empty (use built-in defaults)
+	// - Markers: empty (use built-in defaults)
 	analyzer, err := markerscope.Initializer().Init(&markerscope.MarkerScopeConfig{})
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestAnalyzerWithCustomAndOverrideMarkers(t *testing.T) {
 	testdata := analysistest.TestData()
 	cfg := &markerscope.MarkerScopeConfig{
 		Policy: markerscope.MarkerScopePolicyWarn,
-		CustomMarkers: []markerscope.MarkerScopeRule{
+		Markers: []markerscope.MarkerScopeRule{
 			// Override built-in "optional" to allow on types (default is FieldScope only)
 			{
 				Identifier: "optional",

@@ -56,17 +56,17 @@ type TypeConstraint struct {
 	ElementConstraint *TypeConstraint `json:"elementConstraint,omitempty"`
 }
 
-// NamedTypeConstraint specifies how markers should be applied to named types.
-type NamedTypeConstraint string
+// NamedTypePreference specifies how markers should be applied to named types.
+type NamedTypePreference string
 
 const (
-	// NamedTypeConstraintAllowTypeOrField allows markers on either the field or the type definition.
+	// NamedTypePreferenceAllowTypeOrField allows markers on either the field or the type definition.
 	// The marker can be placed on the field even if the field uses a named type.
-	NamedTypeConstraintAllowTypeOrField NamedTypeConstraint = "AllowTypeOrField"
+	NamedTypePreferenceAllowTypeOrField NamedTypePreference = "AllowTypeOrField"
 
-	// NamedTypeConstraintOnTypeOnly requires markers to be on the type definition only.
+	// NamedTypePreferenceOnTypeOnly requires markers to be on the type definition only.
 	// When a field uses a named type, the marker must be placed on the type definition instead.
-	NamedTypeConstraintOnTypeOnly NamedTypeConstraint = "OnTypeOnly"
+	NamedTypePreferenceOnTypeOnly NamedTypePreference = "OnTypeOnly"
 )
 
 // MarkerScopeRule defines comprehensive scope validation rules for a marker.
@@ -77,12 +77,12 @@ type MarkerScopeRule struct {
 	// scopes specifies where the marker can be placed (Field, Type, or both).
 	Scopes []ScopeConstraint `json:"scopes,omitempty"`
 
-	// namedTypeConstraint specifies how markers should be applied to named types.
+	// namedTypePreference specifies how markers should be applied to named types.
 	// When a field uses a named type (e.g., type CustomInt int32), this determines
 	// whether the marker can be on the field or must be on the type definition.
 	// Valid values: AllowTypeOrField, OnTypeOnly.
 	// If empty, defaults to AllowTypeOrField.
-	NamedTypeConstraint NamedTypeConstraint `json:"namedTypeConstraint,omitempty"`
+	NamedTypePreference NamedTypePreference `json:"namedTypePreference,omitempty"`
 
 	// typeConstraint specifies what types the marker can be applied to.
 	// This is used for both Field and Type scope markers.
@@ -103,23 +103,23 @@ const (
 
 // MarkerScopeConfig contains configuration for marker scope validation.
 type MarkerScopeConfig struct {
-	// customMarkers is a list of marker rules for custom markers.
+	// markers is a list of marker rules for custom markers.
 	// This can include both:
 	// 1. New custom markers not included in the default rules
 	// 2. Overrides for built-in markers (if the identifier matches a built-in marker)
 	//
 	// Example: Override the built-in "optional" marker
-	//   customMarkers:
+	//   markers:
 	//     - identifier: "optional"
 	//       scopes: [Field]
 	//
 	// Example: Add a custom marker
-	//   customMarkers:
+	//   markers:
 	//     - identifier: "mycompany:validation:CustomMarker"
 	//       scopes: [Field, Type]
 	//       typeConstraint:
 	//         allowedSchemaTypes: ["string"]
-	CustomMarkers []MarkerScopeRule `json:"customMarkers,omitempty"`
+	Markers []MarkerScopeRule `json:"markers,omitempty"`
 
 	// policy determines whether to suggest fixes or just warn.
 	Policy MarkerScopePolicy `json:"policy,omitempty"`

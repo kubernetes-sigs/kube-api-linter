@@ -25,7 +25,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	kalerrors "sigs.k8s.io/kube-api-linter/pkg/analysis/errors"
-	"sigs.k8s.io/kube-api-linter/pkg/analysis/helpers/extractjsontags"
 	"sigs.k8s.io/kube-api-linter/pkg/analysis/helpers/inspector"
 	markershelper "sigs.k8s.io/kube-api-linter/pkg/analysis/helpers/markers"
 	"sigs.k8s.io/kube-api-linter/pkg/analysis/utils"
@@ -51,7 +50,7 @@ func newAnalyzer(cfg *MarkerScopeConfig) *analysis.Analyzer {
 	defaultConfig(cfg)
 
 	// Convert custom marker list to map
-	customRules := markerRulesListToMap(cfg.CustomMarkers)
+	customRules := markerRulesListToMap(cfg.Markers)
 
 	// Merge rules:
 	// 1. Start with default built-in marker rules
@@ -78,7 +77,7 @@ func newAnalyzer(cfg *MarkerScopeConfig) *analysis.Analyzer {
 		1. Scope validation - ensures markers are placed on the correct location (field vs type)
 		2. Type constraint validation - ensures markers are applied to compatible data types
 		The analyzer includes 100+ built-in kubebuilder marker rules. You can override built-in marker
-		rules or add custom markers using customMarkers configuration.
+		rules or add custom markers using markers configuration.
 		`,
 		Run:              a.run,
 		Requires:         []*analysis.Analyzer{inspector.Analyzer},
@@ -118,14 +117,14 @@ func (a *analyzer) run(pass *analysis.Pass) (any, error) {
 	typeUsageCache := buildTypeUsageCache(pass)
 
 	// Check field markers
-	inspect.InspectFields(func(field *ast.Field, _ extractjsontags.FieldTagInfo, markersAccess markershelper.Markers, _ string) {
-		a.checkFieldMarkers(pass, field, markersAccess, typeUsageCache)
-	})
+	for f := range inspect.Fields() {
+		a.checkFieldMarkers(pass, f.Field, f.Markers, typeUsageCache)
+	}
 
 	// Check type markers
-	inspect.InspectTypeSpec(func(typeSpec *ast.TypeSpec, markersAccess markershelper.Markers) {
-		a.checkTypeSpecMarkers(pass, typeSpec, markersAccess, typeUsageCache)
-	})
+	for t := range inspect.TypeSpecs() {
+		a.checkTypeSpecMarkers(pass, t.TypeSpec, t.Markers, typeUsageCache)
+	}
 
 	return nil, nil //nolint:nilnil
 }
@@ -286,8 +285,8 @@ func (a *analyzer) handleShouldBeOnTypeDefinition(
 	rule MarkerScopeRule,
 ) {
 	// Skip validation if marker allows placement on both field and type, or if TypeScope is not allowed
-	if rule.NamedTypeConstraint == "" ||
-		rule.NamedTypeConstraint == NamedTypeConstraintAllowTypeOrField ||
+	if rule.NamedTypePreference == "" ||
+		rule.NamedTypePreference == NamedTypePreferenceAllowTypeOrField ||
 		!rule.AllowsScope(TypeScope) {
 		return
 	}
