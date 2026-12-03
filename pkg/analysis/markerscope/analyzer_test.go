@@ -49,21 +49,11 @@ func TestAnalyzerWarn(t *testing.T) {
 	analysistest.Run(t, testdata, analyzer, "a")
 }
 
-func TestAnalyzerWithCustomAndOverrideMarkers(t *testing.T) {
+func TestAnalyzerWithCustomMarkers(t *testing.T) {
 	testdata := analysistest.TestData()
 	cfg := &markerscope.MarkerScopeConfig{
 		Policy: markerscope.MarkerScopePolicyWarn,
 		Markers: []markerscope.MarkerScopeRule{
-			// Override built-in "optional" to allow on types (default is FieldScope only)
-			{
-				Identifier: "optional",
-				Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
-			},
-			// Override built-in "required" to allow on types (default is FieldScope only)
-			{
-				Identifier: "required",
-				Scopes:     []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
-			},
 			// Custom field-only marker
 			{
 				Identifier: "custom:field-only",
@@ -118,4 +108,27 @@ func TestAnalyzerWithCustomAndOverrideMarkers(t *testing.T) {
 	}
 
 	analysistest.Run(t, testdata, analyzer, "b")
+}
+
+func TestAnalyzerWithGlobalNamedTypePreference(t *testing.T) {
+	testdata := analysistest.TestData()
+	cfg := &markerscope.MarkerScopeConfig{
+		Policy:              markerscope.MarkerScopePolicyWarn,
+		NamedTypePreference: markerscope.NamedTypePreferenceOnTypeOnly,
+		Markers: []markerscope.MarkerScopeRule{
+			// Per-marker setting overrides the global OnTypeOnly preference
+			{
+				Identifier:          "custom:flexible",
+				Scopes:              []markerscope.ScopeConstraint{markerscope.FieldScope, markerscope.TypeScope},
+				NamedTypePreference: markerscope.NamedTypePreferenceAllowTypeOrField,
+			},
+		},
+	}
+
+	analyzer, err := markerscope.Initializer().Init(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	analysistest.Run(t, testdata, analyzer, "c")
 }

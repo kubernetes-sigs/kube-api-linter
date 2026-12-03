@@ -20,6 +20,7 @@ import (
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	"sigs.k8s.io/kube-api-linter/pkg/analysis/initializer"
 	"sigs.k8s.io/kube-api-linter/pkg/analysis/registry"
@@ -50,12 +51,8 @@ func validateConfig(cfg *MarkerScopeConfig, fldPath *field.Path) field.ErrorList
 		return field.ErrorList{}
 	}
 
-	fieldErrors := field.ErrorList{}
-
-	// Validate policy
-	fieldErrors = append(fieldErrors, validatePolicy(cfg.Policy, fldPath)...)
-
-	// Validate custom marker rules (includes both overrides and new markers)
+	fieldErrors := validatePolicy(cfg.Policy, fldPath)
+	fieldErrors = append(fieldErrors, validateNamedTypePreference(cfg.NamedTypePreference, fldPath.Child("namedTypePreference"))...)
 	fieldErrors = append(fieldErrors, validateMarkers(cfg.Markers, fldPath)...)
 
 	return fieldErrors
@@ -73,15 +70,34 @@ func validatePolicy(policy MarkerScopePolicy, fldPath *field.Path) field.ErrorLi
 	}
 }
 
+// validateMarkers validates the user-provided marker rules.
+// Built-in marker rules cannot be overridden, and each identifier may only appear once.
 func validateMarkers(rules []MarkerScopeRule, fldPath *field.Path) field.ErrorList {
-	fieldErrors := field.ErrorList{}
+	var fieldErrors field.ErrorList
+
+	builtInRules := defaultMarkerRules()
+	seen := sets.New[string]()
 
 	for i, rule := range rules {
 		markerRulePath := fldPath.Child("markers").Index(i)
+		identifierPath := markerRulePath.Child("identifier")
 
-		// Validate that identifier is not empty
 		if rule.Identifier == "" {
-			fieldErrors = append(fieldErrors, field.Required(markerRulePath.Child("identifier"), "marker identifier is required"))
+			fieldErrors = append(fieldErrors, field.Required(identifierPath, "marker identifier is required"))
+
+			continue
+		}
+
+		if seen.Has(rule.Identifier) {
+			fieldErrors = append(fieldErrors, field.Duplicate(identifierPath, rule.Identifier))
+
+			continue
+		}
+
+		seen.Insert(rule.Identifier)
+
+		if _, ok := builtInRules[rule.Identifier]; ok {
+			fieldErrors = append(fieldErrors, field.Invalid(identifierPath, rule.Identifier, "marker has a built-in scope rule and cannot be overridden"))
 
 			continue
 		}
@@ -111,8 +127,13 @@ func validateMarkerRule(rule MarkerScopeRule, fldPath *field.Path) field.ErrorLi
 		}
 	}
 
-	// Validate named type constraint if present
-	fieldErrors = append(fieldErrors, validateNamedTypePreference(rule.NamedTypePreference, rule.Scopes, fldPath.Child("namedTypePreference"))...)
+	// Validate named type preference if present
+	namedTypePreferencePath := fldPath.Child("namedTypePreference")
+	fieldErrors = append(fieldErrors, validateNamedTypePreference(rule.NamedTypePreference, namedTypePreferencePath)...)
+
+	if rule.NamedTypePreference == NamedTypePreferenceOnTypeOnly && !slices.Contains(rule.Scopes, TypeScope) {
+		fieldErrors = append(fieldErrors, field.Invalid(namedTypePreferencePath, rule.NamedTypePreference, "OnTypeOnly requires TypeScope to be allowed"))
+	}
 
 	// Validate type constraint if present
 	if rule.TypeConstraint != nil {
@@ -154,19 +175,12 @@ func isValidSchemaType(st SchemaType) bool {
 	}
 }
 
-// validateNamedTypePreference validates the named type constraint and returns field errors if invalid.
-func validateNamedTypePreference(ntc NamedTypePreference, scopes []ScopeConstraint, fldPath *field.Path) field.ErrorList {
-	switch ntc {
-	case "", NamedTypePreferenceAllowTypeOrField:
-		return nil
-	case NamedTypePreferenceOnTypeOnly:
-		// OnTypeOnly requires TypeScope to be allowed, otherwise the constraint is invalid
-		if !slices.Contains(scopes, TypeScope) {
-			return field.ErrorList{field.Invalid(fldPath, ntc, "OnTypeOnly requires TypeScope to be allowed")}
-		}
-
+// validateNamedTypePreference validates a namedTypePreference value.
+func validateNamedTypePreference(pref NamedTypePreference, fldPath *field.Path) field.ErrorList {
+	switch pref {
+	case "", NamedTypePreferenceAllowTypeOrField, NamedTypePreferenceOnTypeOnly:
 		return nil
 	default:
-		return field.ErrorList{field.Invalid(fldPath, ntc, fmt.Sprintf("invalid named type preference: %q (must be one of: %q, %q)", ntc, NamedTypePreferenceAllowTypeOrField, NamedTypePreferenceOnTypeOnly))}
+		return field.ErrorList{field.Invalid(fldPath, pref, fmt.Sprintf("invalid named type preference: %q (must be one of: %q, %q)", pref, NamedTypePreferenceAllowTypeOrField, NamedTypePreferenceOnTypeOnly))}
 	}
 }

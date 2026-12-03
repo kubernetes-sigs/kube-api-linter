@@ -36,8 +36,9 @@ const (
 )
 
 type analyzer struct {
-	markerRules map[string]MarkerScopeRule
-	policy      MarkerScopePolicy
+	markerRules         map[string]MarkerScopeRule
+	policy              MarkerScopePolicy
+	namedTypePreference NamedTypePreference
 }
 
 // newAnalyzer creates a new analyzer.
@@ -49,18 +50,15 @@ func newAnalyzer(cfg *MarkerScopeConfig) *analysis.Analyzer {
 	// Apply default configuration
 	defaultConfig(cfg)
 
-	// Convert custom marker list to map
-	customRules := markerRulesListToMap(cfg.Markers)
-
-	// Merge rules:
-	// 1. Start with default built-in marker rules
-	// 2. Apply custom markers (replaces default rules if identifier matches, otherwise adds new marker)
-	rules := defaultMarkerRules()
-	maps.Copy(rules, customRules) // Override or add markers
+	// Built-in rules always take precedence. Config validation rejects
+	// user-provided rules whose identifier matches a built-in marker.
+	rules := markerRulesListToMap(cfg.Markers)
+	maps.Copy(rules, defaultMarkerRules())
 
 	a := &analyzer{
-		markerRules: rules,
-		policy:      cfg.Policy,
+		markerRules:         rules,
+		policy:              cfg.Policy,
+		namedTypePreference: cfg.NamedTypePreference,
 	}
 
 	// Register all markers (both default and custom) with the markers helper
@@ -76,8 +74,8 @@ func newAnalyzer(cfg *MarkerScopeConfig) *analysis.Analyzer {
 		This analyzer performs two levels of validation:
 		1. Scope validation - ensures markers are placed on the correct location (field vs type)
 		2. Type constraint validation - ensures markers are applied to compatible data types
-		The analyzer includes 100+ built-in kubebuilder marker rules. You can override built-in marker
-		rules or add custom markers using markers configuration.
+		The analyzer includes 100+ built-in kubebuilder marker rules. You can add rules for your own
+		markers using the markers configuration.
 		`,
 		Run:              a.run,
 		Requires:         []*analysis.Analyzer{inspector.Analyzer},
@@ -103,6 +101,11 @@ func defaultConfig(cfg *MarkerScopeConfig) {
 	// Set default policy if not specified
 	if cfg.Policy == "" {
 		cfg.Policy = MarkerScopePolicySuggestFix
+	}
+
+	// Set default named type preference if not specified
+	if cfg.NamedTypePreference == "" {
+		cfg.NamedTypePreference = NamedTypePreferenceAllowTypeOrField
 	}
 }
 
@@ -276,6 +279,16 @@ func (a *analyzer) handleTypeConstraintValidation(
 	return true
 }
 
+// namedTypePreferenceFor returns the marker's own namedTypePreference,
+// falling back to the global namedTypePreference when the marker does not set one.
+func (a *analyzer) namedTypePreferenceFor(rule MarkerScopeRule) NamedTypePreference {
+	if rule.NamedTypePreference != "" {
+		return rule.NamedTypePreference
+	}
+
+	return a.namedTypePreference
+}
+
 // handleShouldBeOnTypeDefinition handles the check and reporting for markers
 // that should be on type definition instead of field.
 func (a *analyzer) handleShouldBeOnTypeDefinition(
@@ -284,10 +297,9 @@ func (a *analyzer) handleShouldBeOnTypeDefinition(
 	marker markershelper.Marker,
 	rule MarkerScopeRule,
 ) {
-	// Skip validation if marker allows placement on both field and type, or if TypeScope is not allowed
-	if rule.NamedTypePreference == "" ||
-		rule.NamedTypePreference == NamedTypePreferenceAllowTypeOrField ||
-		!rule.AllowsScope(TypeScope) {
+	// Only markers whose effective preference is OnTypeOnly, and that are allowed on types,
+	// must be moved to the type definition.
+	if a.namedTypePreferenceFor(rule) != NamedTypePreferenceOnTypeOnly || !rule.AllowsScope(TypeScope) {
 		return
 	}
 

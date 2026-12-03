@@ -81,7 +81,7 @@ type MarkerScopeRule struct {
 	// When a field uses a named type (e.g., type CustomInt int32), this determines
 	// whether the marker can be on the field or must be on the type definition.
 	// Valid values: AllowTypeOrField, OnTypeOnly.
-	// If empty, defaults to AllowTypeOrField.
+	// If empty, the global namedTypePreference is used.
 	NamedTypePreference NamedTypePreference `json:"namedTypePreference,omitempty"`
 
 	// typeConstraint specifies what types the marker can be applied to.
@@ -103,23 +103,22 @@ const (
 
 // MarkerScopeConfig contains configuration for marker scope validation.
 type MarkerScopeConfig struct {
-	// markers is a list of marker rules for custom markers.
-	// This can include both:
-	// 1. New custom markers not included in the default rules
-	// 2. Overrides for built-in markers (if the identifier matches a built-in marker)
+	// markers is a list of scope rules for additional markers that are not covered by the built-in rules.
+	// Built-in marker rules cannot be overridden: an entry whose identifier matches a built-in marker
+	// is a configuration error.
 	//
-	// Example: Override the built-in "optional" marker
-	//   markers:
-	//     - identifier: "optional"
-	//       scopes: [Field]
-	//
-	// Example: Add a custom marker
+	// Example:
 	//   markers:
 	//     - identifier: "mycompany:validation:CustomMarker"
 	//       scopes: [Field, Type]
 	//       typeConstraint:
 	//         allowedSchemaTypes: ["string"]
 	Markers []MarkerScopeRule `json:"markers,omitempty"`
+
+	// namedTypePreference is the default placement for markers that are allowed on both fields and types
+	// and do not set their own namedTypePreference.
+	// Valid values: AllowTypeOrField, OnTypeOnly. Defaults to AllowTypeOrField.
+	NamedTypePreference NamedTypePreference `json:"namedTypePreference,omitempty"`
 
 	// policy determines whether to suggest fixes or just warn.
 	Policy MarkerScopePolicy `json:"policy,omitempty"`
