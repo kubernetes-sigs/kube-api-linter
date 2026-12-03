@@ -706,8 +706,6 @@ When the `policy` is set to `SuggestFix`, the `markerscope` linter provides auto
 
 When the `policy` is set to `Warn`, violations are reported as warnings without suggesting fixes.
 
-**Note**: This linter is not enabled by default and must be explicitly enabled in the configuration. 
-
 ## MaxLength
 
 The `maxlength` linter checks that string and array fields in the API are bounded by a maximum length.

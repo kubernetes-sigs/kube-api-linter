@@ -347,20 +347,13 @@ func (a *analyzer) reportTypeConstraintViolation(pass *analysis.Pass, marker mar
 func (a *analyzer) reportScopeViolation(
 	pass *analysis.Pass,
 	marker markershelper.Marker,
-	rule MarkerScopeRule,
 	targetScope ScopeConstraint,
 	fixes []analysis.SuggestedFix,
 ) {
-	var message string
-
-	if rule.AllowsScope(targetScope) {
-		message = fmt.Sprintf("marker %q can only be applied to %s", marker.Identifier, targetScope.PluralName())
-	}
-
 	pass.Report(analysis.Diagnostic{
 		Pos:            marker.Pos,
 		End:            marker.End,
-		Message:        message,
+		Message:        fmt.Sprintf("marker %q can only be applied to %s", marker.Identifier, targetScope.PluralName()),
 		SuggestedFixes: fixes,
 	})
 }
@@ -623,7 +616,7 @@ func (a *analyzer) handleScopeViolation(
 	fixes := a.buildScopeViolationFix(pass, node, marker, appliedScope, targetScope, rule, typeUsageCache)
 
 	// Report the violation
-	a.reportScopeViolation(pass, marker, rule, targetScope, fixes)
+	a.reportScopeViolation(pass, marker, targetScope, fixes)
 }
 
 // checkAllowedScope checks if a marker is applied to an allowed scope and reports violations.
