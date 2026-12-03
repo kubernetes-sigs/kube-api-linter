@@ -73,32 +73,21 @@ limitations under the License.
 //
 // # Custom Markers Configuration
 //
-// The analyzer includes 100+ built-in kubebuilder marker rules. You can customize the behavior using
-// the markers configuration field, which supports two use cases:
+// The analyzer includes 100+ built-in kubebuilder marker rules. You can add scope rules for your own
+// markers using the markers configuration field. Built-in marker rules cannot be overridden: an entry
+// whose identifier matches a built-in marker is a configuration error.
 //
-//  1. Overriding built-in markers: Change the validation rules for existing markers
-//     by providing a marker rule with the same identifier as a built-in marker.
-//
-//  2. Adding custom markers: Define validation rules for your own custom markers
-//     that are not included in the default rules.
-//
-// Example configuration to override a built-in marker:
+// Example configuration:
 //
 //	lintersConfig:
 //	  markerscope:
 //	    namedTypePreference: OnTypeOnly  # Global setting for all markers
 //	    markers:
-//	      - identifier: "optional"
-//	        scopes: [Field, Type]  # Override default [Field] to allow on both
-//
-// Example configuration to add a custom marker with type constraints:
-//
-//	markers:
-//	  - identifier: "mycompany:validation:CustomMarker"
-//	    scopes: [Field, Type]
-//	    namedTypePreference: OnTypeOnly  # Require on type definition for named types
-//	    typeConstraint:
-//	      allowedSchemaTypes: ["string"]
+//	      - identifier: "mycompany:validation:CustomMarker"
+//	        scopes: [Field, Type]
+//	        namedTypePreference: AllowTypeOrField  # Overrides the global setting for this marker
+//	        typeConstraint:
+//	          allowedSchemaTypes: ["string"]
 //
 // This linter ensures markers are applied in their appropriate contexts and to compatible types
 // to prevent configuration errors and improve API consistency.

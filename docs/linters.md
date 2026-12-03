@@ -624,14 +624,9 @@ lintersConfig:
     # Individual markers can override this with their own namedTypePreference setting
     namedTypePreference: AllowTypeOrField | OnTypeOnly # Defaults to `AllowTypeOrField`
 
-    # Custom markers can be used for both:
-    # 1. Overriding built-in markers (by using the same identifier)
-    # 2. Adding validation for your own custom markers
-    customMarkers:
-      # Override a built-in marker by using its identifier
-      - identifier: "optional"
-        scopes: [Field, Type]  # Override default [Field] to allow on both
-
+    # Scope rules for your own markers.
+    # Built-in markers cannot be overridden; using a built-in identifier is a configuration error.
+    markers:
       # Custom marker with scope constraint only
       - identifier: "mycompany:validation:CustomMarker"
         scopes: [Field, Type]
@@ -657,9 +652,10 @@ lintersConfig:
 ```
 
 **Configuration notes:**
-- Use `customMarkers` to both override built-in markers and add validation for your own custom markers
-- To override a built-in marker, use the same identifier as the built-in marker
-- If a marker is not in the customMarkers list and not in the default rules, no validation is performed
+- Use `markers` to add scope rules for your own markers
+- Built-in marker rules cannot be overridden: a `markers` entry whose identifier matches a built-in marker is a configuration error
+- Each identifier may only appear once in `markers`
+- If a marker is not in `markers` and not in the default rules, no validation is performed
 
 #### Named Type Preference
 
@@ -680,14 +676,7 @@ The `namedTypePreference` field provides a convenient way to enforce uniform beh
 lintersConfig:
   markerscope:
     policy: SuggestFix
-    namedTypePreference: OnTypeOnly  # Apply uniformly to all Type+Field markers
-    customMarkers:
-      - identifier: "kubebuilder:validation:Enum"
-        scopes: [Type, Field]
-      - identifier: "kubebuilder:validation:Format"
-        scopes: [Type, Field]
-      - identifier: "kubebuilder:validation:Minimum"
-        scopes: [Type, Field]
+    namedTypePreference: OnTypeOnly  # Apply uniformly to all Type+Field markers, including built-in ones such as Enum and Format
 ```
 
 This is much simpler than specifying `namedTypePreference: OnTypeOnly` for each marker individually.
@@ -699,11 +688,7 @@ lintersConfig:
   markerscope:
     policy: SuggestFix
     namedTypePreference: OnTypeOnly  # Default for all markers
-    customMarkers:
-      - identifier: "kubebuilder:validation:Enum"
-        scopes: [Type, Field]
-        # Inherits OnTypeOnly from global setting
-
+    markers:
       - identifier: "mycompany:validation:Flexible"
         scopes: [Type, Field]
         namedTypePreference: AllowTypeOrField  # Override: allow on both field and type
