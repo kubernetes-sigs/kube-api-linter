@@ -85,16 +85,24 @@ func (a *analyzer) run(pass *analysis.Pass) (any, error) {
 		}
 
 		statusStructType := getStructFromField(pass, f.Field)
-		a.checkStatusStruct(pass, statusStructType, f.Markers, jsonTags)
+		visited := make(map[*ast.StructType]struct{})
+		a.checkStatusStruct(pass, statusStructType, f.Markers, jsonTags, visited)
 	}
 
 	return nil, nil //nolint:nilnil
 }
 
-func (a *analyzer) checkStatusStruct(pass *analysis.Pass, statusType *ast.StructType, markersAccess markershelper.Markers, jsonTags extractjsontags.StructFieldTags) {
+func (a *analyzer) checkStatusStruct(pass *analysis.Pass, statusType *ast.StructType, markersAccess markershelper.Markers, jsonTags extractjsontags.StructFieldTags, visited map[*ast.StructType]struct{}) {
 	if statusType == nil || statusType.Fields == nil || statusType.Fields.List == nil {
 		return
 	}
+
+	if _, ok := visited[statusType]; ok {
+		return
+	}
+
+	visited[statusType] = struct{}{}
+	defer delete(visited, statusType)
 
 	// Check each child field of the status struct
 	for _, childField := range statusType.Fields.List {
@@ -110,7 +118,7 @@ func (a *analyzer) checkStatusStruct(pass *analysis.Pass, statusType *ast.Struct
 				continue
 			}
 			// Check embedded structs recursively
-			a.checkStatusStruct(pass, getStructFromField(pass, childField), markersAccess, jsonTags)
+			a.checkStatusStruct(pass, getStructFromField(pass, childField), markersAccess, jsonTags, visited)
 		default:
 			// Check if the field has the required optional markers
 			a.checkFieldOptionalMarker(pass, childField, fieldName, markersAccess)
@@ -236,8 +244,11 @@ func createMarkerRemovalEdits(fieldMarkers markershelper.MarkerSet) []analysis.T
 }
 
 // getStructFromField extracts the struct type from an AST Field.
+// Pointer types are dereferenced so that both value and pointer fields are resolved.
 func getStructFromField(pass *analysis.Pass, field *ast.Field) *ast.StructType {
-	ident, ok := field.Type.(*ast.Ident)
+	_, fieldType := utils.IsStarExpr(field.Type)
+
+	ident, ok := fieldType.(*ast.Ident)
 	if !ok {
 		return nil
 	}

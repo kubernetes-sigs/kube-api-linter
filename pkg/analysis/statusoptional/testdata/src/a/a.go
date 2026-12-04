@@ -82,3 +82,32 @@ type StatusMarkedRequired struct {
 	// +kubebuilder:validation:Required
 	BothRequiredField string `json:"bothRequiredField"` // want "status field \"BothRequiredField\" must be marked as optional"
 }
+
+type ResourceWithPointerStatus struct {
+	Status *PointerStatus `json:"status"`
+}
+
+type PointerStatus struct {
+	// +required
+	PointerStatusRequiredField string `json:"pointerStatusRequiredField"` // want "status field \"PointerStatusRequiredField\" must be marked as optional"
+
+	PointerStatusUnmarkedField string `json:"pointerStatusUnmarkedField"` // want "status field \"PointerStatusUnmarkedField\" must be marked as optional"
+
+	// +optional
+	PointerStatusOptionalField string `json:"pointerStatusOptionalField"`
+
+	// Pointer inlined embed
+	*PointerInlineEmbed `json:",inline"`
+}
+
+type PointerInlineEmbed struct {
+	PointerInlineField string `json:"pointerInlineField"` // want "status field \"PointerInlineField\" must be marked as optional"
+}
+
+type ResourceWithRecursiveStatus struct {
+	Status *RecursiveStatus `json:"status"`
+}
+
+type RecursiveStatus struct {
+	*RecursiveStatus `json:",inline"`
+}
