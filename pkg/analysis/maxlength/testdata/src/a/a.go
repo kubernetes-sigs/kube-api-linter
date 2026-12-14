@@ -113,3 +113,5 @@ type ByteSliceAliasWithMaxLength []byte
 
 // JSONSchemaProps is a placeholder for the JSON schema properties.
 type JSONSchemaProps struct{}
+
+type RecursiveSliceA []RecursiveSliceB

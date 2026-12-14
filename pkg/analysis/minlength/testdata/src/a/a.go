@@ -187,3 +187,5 @@ type StructWithAtLeastOneOf struct {
 	// +kubebuilder:validation:MinLength:=1
 	FieldB *string `json:"fieldB,omitempty"`
 }
+
+type RecursiveSliceA []RecursiveSliceB
