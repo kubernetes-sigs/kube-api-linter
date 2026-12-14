@@ -18,6 +18,7 @@ package maxlength
 import (
 	"fmt"
 	"go/ast"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 	kalerrors "sigs.k8s.io/kube-api-linter/pkg/analysis/errors"
@@ -71,7 +72,7 @@ func checkIdent(pass *analysis.Pass, ident *ast.Ident, node ast.Node, aliases []
 		return
 	}
 
-	checkTypeSpec(pass, tSpec, node, append(aliases, tSpec), markersAccess, fmt.Sprintf("%s type", prefix), marker, needsMaxLength)
+	checkTypeSpec(pass, tSpec, node, aliases, markersAccess, fmt.Sprintf("%s type", prefix), marker, needsMaxLength)
 }
 
 func checkString(pass *analysis.Pass, ident *ast.Ident, node ast.Node, aliases []*ast.TypeSpec, markersAccess markershelper.Markers, prefix, marker string, needsMaxLength func(markershelper.MarkerSet) bool) {
@@ -87,14 +88,14 @@ func checkString(pass *analysis.Pass, ident *ast.Ident, node ast.Node, aliases [
 }
 
 func checkTypeSpec(pass *analysis.Pass, tSpec *ast.TypeSpec, node ast.Node, aliases []*ast.TypeSpec, markersAccess markershelper.Markers, prefix, marker string, needsMaxLength func(markershelper.MarkerSet) bool) {
-	if tSpec.Name == nil {
+	if tSpec.Name == nil || slices.Contains(aliases, tSpec) {
 		return
 	}
 
 	typeName := tSpec.Name.Name
 	prefix = fmt.Sprintf("%s %s", prefix, typeName)
 
-	checkTypeExpr(pass, tSpec.Type, node, aliases, markersAccess, prefix, marker, needsMaxLength)
+	checkTypeExpr(pass, tSpec.Type, node, append(aliases, tSpec), markersAccess, prefix, marker, needsMaxLength)
 }
 
 func checkTypeExpr(pass *analysis.Pass, typeExpr ast.Expr, node ast.Node, aliases []*ast.TypeSpec, markersAccess markershelper.Markers, prefix, marker string, needsMaxLength func(markershelper.MarkerSet) bool) {
@@ -135,20 +136,20 @@ func checkArrayType(pass *analysis.Pass, arrayType *ast.ArrayType, node ast.Node
 }
 
 func checkArrayElementIdent(pass *analysis.Pass, ident *ast.Ident, node ast.Node, aliases []*ast.TypeSpec, markersAccess markershelper.Markers, prefix string) {
-	if ident.Obj == nil { // Built-in type
+	if utils.IsBasicType(pass, ident) { // Built-in type
 		checkString(pass, ident, node, aliases, markersAccess, prefix, markers.KubebuilderItemsMaxLengthMarker, needsItemsMaxLength)
 
 		return
 	}
 
-	tSpec, ok := ident.Obj.Decl.(*ast.TypeSpec)
+	tSpec, ok := utils.LookupTypeSpec(pass, ident)
 	if !ok {
 		return
 	}
 
 	// If the array element wasn't directly a string, allow a string alias to be used
 	// with either the items style markers or the on alias style markers.
-	checkTypeSpec(pass, tSpec, node, append(aliases, tSpec), markersAccess, fmt.Sprintf("%s type", prefix), markers.KubebuilderMaxLengthMarker, func(ms markershelper.MarkerSet) bool {
+	checkTypeSpec(pass, tSpec, node, aliases, markersAccess, fmt.Sprintf("%s type", prefix), markers.KubebuilderMaxLengthMarker, func(ms markershelper.MarkerSet) bool {
 		return needsStringMaxLength(ms) && needsItemsMaxLength(ms)
 	})
 }
